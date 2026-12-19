@@ -1,0 +1,53 @@
+<?xml version="1.0" ?>
+<robot name="Test Mecanum Bot">
+	<link name="unitycomp_0">
+		<mass value="7.825"/>
+	</link>
+	<link name="unitycomp_1">
+		<mass value="0.290"/>
+	</link>
+	<joint name="unityjoint_0" type="revolute">
+		<parent link="unitycomp_0"/>
+		<child link="unitycomp_1"/>
+		<axis xyz="1 0 0"/>
+		<origin xyz="-1 23.207 14"/>
+		<limit lower="-0.3997" upper="1.1781"/>
+	</joint>
+	<joint name="unityjoint_1" type="revolute">
+		<parent link="unitycomp_0"/>
+		<child link="unitycomp_2"/>
+		<axis xyz="1 0 0"/>
+		<origin xyz="-23.5 5.407 -15"/>
+		<limit lower="" upper=""/>
+		<wheel type="2:0" offset="+/0" color="#5A88FF/#231F20"/>
+	</joint>
+	<joint name="unityjoint_2" type="revolute">
+		<parent link="unitycomp_0"/>
+		<child link="unitycomp_3"/>
+		<axis xyz="-1 0 0"/>
+		<origin xyz="23.5 5.407 -15"/>
+		<limit lower="" upper=""/>
+		<wheel type="2:0" offset="+/0" color="#5A88FF/#231F20"/>
+	</joint>
+	<joint name="unityjoint_3" type="revolute">
+		<parent link="unitycomp_0"/>
+		<child link="unitycomp_4"/>
+		<axis xyz="1 0 0"/>
+		<origin xyz="-23.5 5.407 15"/>
+		<limit lower="" upper=""/>
+		<wheel type="2:0" offset="+/0" color="#5A88FF/#231F20"/>
+	</joint>
+	<joint name="unityjoint_4" type="revolute">
+		<parent link="unitycomp_0"/>
+		<child link="unitycomp_5"/>
+		<axis xyz="-1 0 0"/>
+		<origin xyz="23.5 5.407 15"/>
+		<limit lower="" upper=""/>
+		<wheel type="2:0" offset="+/0" color="#5A88FF/#231F20"/>
+	</joint>
+	<motor name="frontLeft" index="0" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_4 + 1"/></motor>
+	<motor name="backLeft" index="1" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_2 + 1"/></motor>
+	<motor name="frontRight" index="2" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_3 - 1"/></motor>
+	<motor name="backRight" index="3" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_1 - 1"/></motor>
+	<servo name="arm_joint" index="0" brand="0" ratio="0" continuous="false"><override rpm="0.5" torque="13.5"/><powered joints="unityjoint_0 + 1"/></servo>
+</robot>
