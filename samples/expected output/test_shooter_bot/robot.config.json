@@ -1,0 +1,182 @@
+{
+  "_readme": "Made by RobotImporter. Edit it, then run: RobotImporter build robot.config.json. Lengths are millimetres in the CAD file\u0027s own axes; angles are degrees.",
+  "robotName": "Shooter Bot",
+  "stepFile": "/tmp/work/fixtures/test_shooter_bot.step",
+  "freecadPath": "",
+  "outputFolder": "/tmp/work/fixtures/test_shooter_bot import",
+  "meshLinearDeflectionMm": 0.5,
+  "meshAngularDeflection": 0.35,
+  "simplifyGridMm": 1.5,
+  "maxTrianglesPerLink": 150000,
+  "upAxis": "\u002BZ",
+  "forwardAxis": "\u002BY",
+  "robotMassKg": 12,
+  "drive": {
+    "type": "mecanum",
+    "motor": {
+      "model": "goBILDA 5203 Yellow Jacket 19.2:1 (312 RPM)",
+      "freeSpeedRpm": 312,
+      "gearRatio": 19.2,
+      "stallTorqueNm": 2.38,
+      "encoderTicksPerRev": 537.7,
+      "gameBrand": 3,
+      "gameRatio": 20,
+      "gameTorque": 297.4
+    },
+    "wheels": [
+      {
+        "position": "frontleft",
+        "groups": [
+          "TestMecanumBot/Mecanum_Wheel_96mm_FL"
+        ],
+        "centerMm": [
+          -235,
+          150,
+          52
+        ],
+        "axis": [
+          -1,
+          -0,
+          -0
+        ],
+        "radiusMm": 54.07,
+        "widthMm": 50,
+        "mecanum": true,
+        "rollerHand": "left",
+        "gameWheelType": "2:0",
+        "motorGroup": "TestMecanumBot/Chassis/goBILDA_5203_Motor_FL",
+        "motorCoupling": "direct (motor shaft on the wheel axle)",
+        "reverseMotor": false
+      },
+      {
+        "position": "frontright",
+        "groups": [
+          "TestMecanumBot/Mecanum_Wheel_96mm_FR"
+        ],
+        "centerMm": [
+          235,
+          150,
+          52
+        ],
+        "axis": [
+          -1,
+          -0,
+          -0
+        ],
+        "radiusMm": 54.07,
+        "widthMm": 50,
+        "mecanum": true,
+        "rollerHand": "right",
+        "gameWheelType": "2:0",
+        "motorGroup": "TestMecanumBot/Chassis/goBILDA_5203_Motor_FR",
+        "motorCoupling": "direct (motor shaft on the wheel axle)",
+        "reverseMotor": false
+      },
+      {
+        "position": "backleft",
+        "groups": [
+          "TestMecanumBot/Mecanum_Wheel_96mm_BL"
+        ],
+        "centerMm": [
+          -235,
+          -150,
+          52
+        ],
+        "axis": [
+          -1,
+          -0,
+          -0
+        ],
+        "radiusMm": 54.07,
+        "widthMm": 50,
+        "mecanum": true,
+        "rollerHand": "right",
+        "gameWheelType": "2:0",
+        "motorGroup": "TestMecanumBot/Chassis/goBILDA_5203_Motor_BL",
+        "motorCoupling": "direct (motor shaft on the wheel axle)",
+        "reverseMotor": false
+      },
+      {
+        "position": "backright",
+        "groups": [
+          "TestMecanumBot/Mecanum_Wheel_96mm_BR"
+        ],
+        "centerMm": [
+          235,
+          -150,
+          52
+        ],
+        "axis": [
+          -1,
+          -0,
+          -0
+        ],
+        "radiusMm": 54.07,
+        "widthMm": 50,
+        "mecanum": true,
+        "rollerHand": "left",
+        "gameWheelType": "2:0",
+        "motorGroup": "TestMecanumBot/Chassis/goBILDA_5203_Motor_BR",
+        "motorCoupling": "direct (motor shaft on the wheel axle)",
+        "reverseMotor": false
+      }
+    ]
+  },
+  "mechanisms": {
+    "_help": "pickup: front, back, left, right or none. shoot: front, back, left, right, turret or none. distance: near, medium or far from the raised bin. In the game, R/F run the intake and V/C the shooter.",
+    "pickup": "front",
+    "shoot": "back",
+    "distance": "medium",
+    "holds": 4,
+    "intakeParts": [
+      "TestMecanumBot/Chassis/Intake_Roller"
+    ],
+    "shooterParts": [
+      "TestMecanumBot/Chassis/Shooter_Mount",
+      "TestMecanumBot/Chassis/Shooter_Flywheel"
+    ]
+  },
+  "links": [
+    {
+      "name": "base",
+      "groups": [
+        "*"
+      ]
+    },
+    {
+      "name": "arm",
+      "groups": [
+        "TestMecanumBot/Arm"
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "name": "arm_joint",
+      "enabled": true,
+      "type": "revolute",
+      "parent": "base",
+      "child": "arm",
+      "pivotMm": [
+        -10,
+        -140,
+        230
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "lower": -22.9,
+      "upper": 56.6,
+      "effortNm": 5,
+      "velocityRadS": 3,
+      "detectedBy": "1 matching shaft/hole surface(s) of radius 4 mm shared with TestMecanumBot/Chassis"
+    }
+  ],
+  "notes": [
+    "Robot axes: up is the CAD\u0027s \u002BZ axis and forward is \u002BY. If the robot drives backwards in the game, change forwardAxis to the opposite sign.",
+    "Intake: 1 part(s) named like an intake sit at the robot\u0027s front, so it picks up there.",
+    "Shooter: 2 part(s) named like a shooter; it shoots to the back."
+  ]
+}

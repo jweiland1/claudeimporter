@@ -25,6 +25,7 @@ robot.step ──FreeCAD──▶ parts + meshes ──▶ find wheels, motors, 
 | Create a config file | `robot.config.json`: everything that was found, in plain words and CAD millimetres, ready to edit. |
 | Convert to URDF | `Builder.cs` writes `robotfile.urdf` and one `unitycomp_N.stl` per moving part, in the exact layout the game's importer reads (see below), with the drive motors wired to the game's four drive slots and a motor or servo for each mechanism joint. |
 | Test the motors on the four wheels | Each motor is powered alone; the robot's motion is worked out from the wheel positions and the measured roller angles. Every wheel must have its own motor, and each motor must move the robot (diagonally, for mecanum). |
+| Pick up and shoot (colliders) | `Mechanisms.cs` (a port of `mechanisms.py` in the Python Robot Importer) adds the game's invisible pick-up and shooting boxes: `<collider>` tags run by motor 4 (intake) and motor 5 (shooter). The intake side and shooting direction come from parts named like an intake or shooter, or from the config. The shot's speed and angle are worked out with the game's own gravity, drag and time step so the piece drops into the raised bin. |
 | Run it with a gamepad | The program simulates the game's own gamepad code (`InputActionManager.MecanumMotion` in UPM-RobotConstructorKit): forward, back, strafe both ways, turn both ways, diagonal, arc and stop. Each must move the robot the right way with no unwanted turning or drift. |
 | The website's own check | `GameFolder.cs` is a C# port of `readGameFolder()` from the site's `robotFiles.mjs` (embedded in the program), plus the game's wiring rules (motor slots, motor directions, wheel corners, wheel type), the same ones `checks.py` in the Python Robot Importer uses. |
 
@@ -80,6 +81,7 @@ The exit code is 0 when every test passed and 2 when one failed, so it can be us
 2. Under **2 Choose the folder it made**, choose or drop the game folder. The page says *Ready: 4 wheels, … MB*.
 3. Press **Import into the game**. The game opens the robot on the field you chose.
 4. Plug in a gamepad (press a button so the browser sees it): left stick drives and strafes, right stick turns.
+5. On the keyboard, **R** / **F** run the intake (motor 4) and **V** / **C** the shooter (motor 5).
 
 ## The config file
 
@@ -93,6 +95,7 @@ Lengths are millimetres in the STEP file's own axes; angles are degrees. The mos
 | `robotMassKg` | Spread over the parts by volume. |
 | `drive.motor` | Motor model, free speed, gear ratio, stall torque, encoder ticks (default goBILDA 5203 312 RPM), and what the game's `<motor>` tag gets: `gameBrand` (3), `gameRatio` (20, a whole number) and `gameTorque` (297.4). |
 | `drive.wheels[]` | One per wheel: `position` (frontleft, frontright, backleft, backright: the names the game's gamepad code uses), `groups` (the wheel's assembly paths), centre, axle, radius, `mecanum`, `rollerHand`, `gameWheelType` (`2:0` = the game's mecanum wheel), `motorGroup`. |
+| `mechanisms` | `pickup`: front, back, left, right or none (default front). `shoot`: front, back, left, right, `turret` (the game aims at the closer bin) or none. `distance`: near (0.65 m), medium (1.03 m, where the robot starts) or far (1.5 m) from the raised bin. `holds`: pieces held at once (4). Found from part names such as *intake*, *roller bar*, *claw* and *shooter*, *flywheel*, *launcher*, *turret*. |
 | `links[]` | Which assembly paths make up each moving part. `"*"` = everything else (the chassis). |
 | `joints[]` | `type` revolute / continuous / prismatic / fixed, `parent`, `child`, `pivotMm`, `axis`, `lower`/`upper` (null = found by the sweep), `enabled`. |
 
@@ -119,8 +122,16 @@ The website (`robotFiles.mjs`) and the game's importer read this. It matches wha
 * Drive motors: `<motor name="frontLeft" index="0" brand="3" ratio="20"><override rpm=… torque=… encoder=…/><powered joints="unityjoint_N + 1"/></motor>`.
   The game's names are for a robot facing the other way: its frontLeft (slot 0) is the real **back-right** wheel,
   backLeft (1) the real front-right, frontRight (2) the real back-left, backRight (3) the real front-left. Its "Right"
-  wheels are powered `- 1`. Other motors use slots 4 to 6; limited revolute joints get a `<servo>`.
+  wheels are powered `- 1`. Slot 4 is the intake and 5 the shooter; other joint motors take the free slots up to 6, and limited revolute joints get a `<servo>`.
 * Mechanism joint limits are radians (revolute) or cm (prismatic).
+* Picking up and shooting are `<collider name="Intake|Shooter" group="0">` boxes on `unitycomp_0`. Box positions and
+  sizes are in mm and use their own frame: +Z is the robot's back (as above) but **+X is its left**. The intake box
+  spans the whole chosen side, from the floor to 200 mm and 130 mm past the robot, and holds pieces while motor
+  `intake` (slot 4) runs. `<store limit="4" type="pile" …/>` must come **before** `<intake>`, and every `<condition>`
+  needs a `condition` attribute or the robot won't open. The shooter is a 50 mm box 60 mm above the robot, turned (its
+  `rpy` is a quaternion x y z w) to point the shot; only the first `velocity` number is used, the push: speed in m/s
+  times the pollen's mass (0.002973 kg). A turret has a negative push and a box pointing down.
+  The robot's body collisions need nothing in the URDF: the game makes convex colliders from each `unitycomp_N.stl`.
 
 ## Tested
 
@@ -129,7 +140,11 @@ The website (`robotFiles.mjs`) and the game's importer read this. It matches wha
   the arm's pivot found on its shaft, the arm sweep stops where it hits the chassis, all tests pass.
 * On the live site in a browser: the website accepts the sample game folder (*Ready: 4 wheels*), the game imports and
   saves the robot with its arm, and in a Tele-Op match the keyboard drives it forward (W), strafes it (D) and turns it (E).
-  A real gamepad still needs to be tried by a person. Screenshots: `docs/live-game-keyboard-drive.png`.
+  A real gamepad still needs to be tried by a person.
+* Pick-up and shooting: for front, left and turret shooters the `<collider>` output is identical to the Python
+  `mechanisms.py`. In the live game, `samples/test_shooter_bot.step` (intake roller at the front, flywheel at the back;
+  shooting set to front) imported and saved; with 4 pollen preloaded, the shooter (V) put them in the blue bin
+  (score 10 → 32), and the intake (R) picked 3 pollen off the floor, which it then shot back at the bin.
 
 ## Source files
 
@@ -140,9 +155,11 @@ The website (`robotFiles.mjs`) and the game's importer read this. It matches wha
 | `FreeCad.cs` + `Resources/freecad_extract.py` | Finds FreeCAD and runs the embedded script. |
 | `Analyzer.cs` | Finds the robot's axes, wheels, roller angles, motors, sub-assemblies and pivots; writes the first config. |
 | `Builder.cs` | Links, joints, meshes, masses; writes the URDF and STL files. |
-| `Tests.cs` | Structure, joint sweep, wheel, motor and gamepad tests. |
+| `Mechanisms.cs` | Pick-up and shooting boxes, the shot's path, and their `<collider>` tags. |
+| `Tests.cs` | Structure, joint sweep, wheel, motor, gamepad, and pick-up/shooting tests. |
 | `GameFolder.cs` | The website's folder checks, ported from `Resources/robotFiles.mjs`. |
 | `Report.cs` | `report.md`. |
 | `SelfTest.cs` | A made-up mecanum robot for `selftest`. |
 | `Geometry.cs` | Vectors, boxes, meshes, STL read/write, mesh simplification, voxel grid. |
-| `samples/make_test_robot.py` | FreeCAD script that makes `samples/test_mecanum_bot.step`. |
+| `samples/make_test_robot.py` | FreeCAD script that makes `samples/test_mecanum_bot.step` (and, with `SHOOTER=1`, `samples/test_shooter_bot.step`). |
+| `samples/expected output/` | What the program makes from each sample STEP file. |

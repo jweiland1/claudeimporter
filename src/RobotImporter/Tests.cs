@@ -23,6 +23,73 @@ public sealed class RobotTests
         TestStructure();
         TestJoints();
         TestDrive();
+        TestMechanisms();
+    }
+
+    // ------------------------------------------------------------------ picking up and shooting
+
+    public readonly List<string> MechanismTable = new();
+
+    void TestMechanisms()
+    {
+        if (b.Mech == null) b.Urdf();
+        var m = b.Mech!;
+        foreach (var pr in m.Problems) Add("Pick up / shoot", "Config", Verdict.Fail, pr);
+        if (m.Intake == null)
+        {
+            Add("Pick up / shoot", "Intake", Verdict.Warn, "mechanisms.pickup is none: the robot can't pick up or shoot game pieces.");
+            return;
+        }
+        var lo = m.Intake.Centre - m.Intake.Size / 2; var hi = m.Intake.Centre + m.Intake.Size / 2;
+        string side = m.Pickup;
+        // along the whole side, from the floor up, and past the robot's edge
+        bool across = side is "front" or "back"
+            ? lo.X <= m.Lo.X + 0.5 && hi.X >= m.Hi.X - 0.5
+            : lo.Z <= m.Lo.Z + 0.5 && hi.Z >= m.Hi.Z - 0.5;
+        double past = side switch { "front" => hi.Z - m.Hi.Z, "back" => m.Lo.Z - lo.Z, "left" => hi.X - m.Hi.X, _ => m.Lo.X - lo.X };
+        bool floor = Math.Abs(lo.Y) < 0.5 && hi.Y >= 100;
+        Add("Pick up / shoot", $"Intake box covers the {side}", across && floor && past >= 100 ? Verdict.Pass : Verdict.Fail,
+            $"{m.Intake.Size.X:0} × {m.Intake.Size.Y:0} × {m.Intake.Size.Z:0} mm (left-right × up × front-back): the whole {side} side, from the floor to {hi.Y:0} mm, reaching {past:0} mm past the robot; holds {cfg.Mechanisms.Holds} pieces while motor 4 (intake) runs");
+        MechanismTable.Add($"| Intake | {side} | {m.Intake.Size.X:0} × {m.Intake.Size.Y:0} × {m.Intake.Size.Z:0} mm | motor 4 \"intake\" (R / F keys) |");
+        if (cfg.Mechanisms.Holds < 1 || cfg.Mechanisms.Holds > 4)
+            Add("Pick up / shoot", "Pieces held", Verdict.Warn, $"holds is {cfg.Mechanisms.Holds}; the built-in robots hold 4 and the game can preload at most 4");
+
+        if (m.Shooter == null)
+        {
+            Add("Pick up / shoot", "Shooter", Verdict.Pass, "no shooter (mechanisms.shoot is none): the robot picks up and carries pieces");
+            return;
+        }
+        bool above = m.Shooter.Centre.Y > m.Hi.Y;
+        Add("Pick up / shoot", "Shooter box is above the robot", above ? Verdict.Pass : Verdict.Fail,
+            $"launch point {m.Shooter.Centre.Y:0} mm up, the robot is {m.Hi.Y:0} mm tall, so pieces can't hit it on the way out");
+        // the box's forward axis must point where the config says, tilted up by the shot angle
+        var fwd = Mechanisms.Forward(m.Shooter.Rotation);
+        if (m.Shoot == Mechanisms.Turret)
+        {
+            Add("Pick up / shoot", "Turret aim", fwd.Y < -0.999 && m.ShotPush < 0 ? Verdict.Pass : Verdict.Fail,
+                $"box points down with a backward push of {m.ShotPush:0.00000}: the game turns that into a shot at the closer of the team's two bins");
+        }
+        else
+        {
+            var want = m.Shoot switch { "front" => new Vec3(0, 0, -1), "back" => new Vec3(0, 0, 1), "left" => new Vec3(1, 0, 0), _ => new Vec3(-1, 0, 0) };
+            double flat = Math.Sqrt(fwd.X * fwd.X + fwd.Z * fwd.Z);
+            double dir = (fwd.X * want.X + fwd.Z * want.Z) / Math.Max(1e-9, flat);
+            double tilt = Math.Atan2(fwd.Y, flat) * 180 / Math.PI;
+            Add("Pick up / shoot", $"Shooter points {m.Shoot}", dir > 0.999 && Math.Abs(tilt - m.ShotAngle) < 0.5 ? Verdict.Pass : Verdict.Fail,
+                $"shot leaves at {tilt:0.0}° up, towards the robot's {m.Shoot}");
+        }
+        // fly the ball with the game's own gravity, drag and tick, from the chosen distance and 10 cm nearer or further
+        double d = Mechanisms.Distances[m.Distance];
+        var misses = new List<string>(); string first = "";
+        foreach (var off in new[] { -0.1, 0, 0.1 })
+        {
+            bool ok = Mechanisms.Scores(d + off, m.LaunchHeightM, m.ShotSpeed, m.ShotAngle, out var why);
+            if (off == 0) first = why;
+            if (!ok) misses.Add($"{(d + off):0.00} m: {why}");
+        }
+        Add("Pick up / shoot", $"Shot lands in the raised bin from {d:0.00} m ({m.Distance})", misses.Count == 0 ? Verdict.Pass : Verdict.Fail,
+            misses.Count == 0 ? $"{m.ShotSpeed:0.00} m/s at {m.ShotAngle:0.0}°: {first}; also scores from 10 cm nearer and further" : string.Join("; ", misses));
+        MechanismTable.Add($"| Shooter | {(m.Shoot == Mechanisms.Turret ? "turret (closer bin)" : m.Shoot)} | {m.ShotSpeed:0.00} m/s at {m.ShotAngle:0.0}° from {m.LaunchHeightM * 1000:0} mm, aimed for {d:0.00} m | motor 5 \"shooter\" (V / C keys) |");
     }
 
     // ------------------------------------------------------------------ structure

@@ -122,6 +122,15 @@
       }
     ]
   },
+  "mechanisms": {
+    "_help": "pickup: front, back, left, right or none. shoot: front, back, left, right, turret or none. distance: near, medium or far from the raised bin. In the game, R/F run the intake and V/C the shooter.",
+    "pickup": "front",
+    "shoot": "none",
+    "distance": "medium",
+    "holds": 4,
+    "intakeParts": [],
+    "shooterParts": []
+  },
   "links": [
     {
       "name": "base",
@@ -161,6 +170,8 @@
     }
   ],
   "notes": [
-    "Robot axes: up is the CAD\u0027s \u002BZ axis and forward is \u002BY. If the robot drives backwards in the game, change forwardAxis to the opposite sign."
+    "Robot axes: up is the CAD\u0027s \u002BZ axis and forward is \u002BY. If the robot drives backwards in the game, change forwardAxis to the opposite sign.",
+    "Intake: no part is named like an intake, so the robot picks up at its front. Change mechanisms.pickup in the config if that\u0027s wrong.",
+    "Shooter: no part is named like a shooter, so the robot only picks up. Set mechanisms.shoot to front, back, left, right or turret to add one."
   ]
 }
