@@ -58,6 +58,16 @@ public static class Report
             foreach (var r in t.GamepadTable) sb.AppendLine(r);
             sb.AppendLine();
         }
+        if (t.MechanismTable.Count > 0)
+        {
+            sb.AppendLine("## Picking up and shooting");
+            sb.AppendLine("The game does both with invisible boxes (`<collider>` tags in the URDF). While motor 4 runs, a game piece that touches the intake box is held; while motor 5 runs, held pieces are pushed out of the shooter box along its forward axis. The shot is worked out with the game's own gravity, drag and time step to drop into the raised bin.");
+            sb.AppendLine();
+            sb.AppendLine("| Box | Side | Size / shot | Run by |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var r in t.MechanismTable) sb.AppendLine(r);
+            sb.AppendLine();
+        }
         sb.AppendLine("## All tests");
         sb.AppendLine("| Result | Area | Test | Detail |");
         sb.AppendLine("|---|---|---|---|");

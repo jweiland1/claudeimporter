@@ -66,9 +66,27 @@ public sealed class RobotConfig
     public string ForwardAxis { get; set; } = "auto";
     public double RobotMassKg { get; set; } = 12;
     public DriveConfig Drive { get; set; } = new();
+    public MechanismsConfig Mechanisms { get; set; } = new();
     public List<LinkConfig> Links { get; set; } = new();
     public List<JointConfig> Joints { get; set; } = new();
     public List<string> Notes { get; set; } = new();
+}
+
+/// <summary>Picking up and shooting game pieces. The game does both with invisible boxes (&lt;collider&gt; tags) run by motors 4 and 5.</summary>
+public sealed class MechanismsConfig
+{
+    public string _help { get; set; } = "pickup: front, back, left, right or none. shoot: front, back, left, right, turret or none. distance: near, medium or far from the raised bin. In the game, R/F run the intake and V/C the shooter.";
+    /// <summary>Side of the robot that picks up: front, back, left, right, or none.</summary>
+    public string Pickup { get; set; } = "front";
+    /// <summary>Where it shoots: front, back, left, right, turret (aims at the closer bin by itself) or none.</summary>
+    public string Shoot { get; set; } = "none";
+    /// <summary>near, medium or far: how far from the raised bin the shot is aimed for.</summary>
+    public string Distance { get; set; } = "medium";
+    /// <summary>How many pieces it holds at once (the built-in robots hold 4).</summary>
+    public int Holds { get; set; } = 4;
+    /// <summary>Parts the importer took for the intake and the shooter (for your information).</summary>
+    public List<string> IntakeParts { get; set; } = new();
+    public List<string> ShooterParts { get; set; } = new();
 }
 
 public sealed class DriveConfig

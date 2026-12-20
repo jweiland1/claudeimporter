@@ -372,6 +372,49 @@ public sealed class Analyzer
 
     // ------------------------------------------------------------------ first config
 
+    static readonly Regex IntakeName = new(@"intake|collector|sweeper|scoop|claw|grip|gripper|pincher|roller ?bar|spinner|brush", RegexOptions.IgnoreCase);
+    static readonly Regex ShooterName = new(@"shoot|launch|flywheel|catapult|cannon|turret|outtake|hood|kicker", RegexOptions.IgnoreCase);
+
+    /// <summary>Which side picks up and which way it shoots, from the names and places of the parts. With no intake found, the front picks up.</summary>
+    void DetectMechanisms(RobotConfig cfg, RobotFrame frame, List<CadPart> wheelParts)
+    {
+        var m = cfg.Mechanisms;
+        var wheelSet = wheelParts.ToHashSet();
+        var all = cad.Parts.Where(p => !wheelSet.Contains(p)).ToList();
+        if (all.Count == 0) return;
+        var rb = BoxOf(all);
+        Vec3 lo = frame.ToRobot(rb.Min), hi = frame.ToRobot(rb.Max);
+        double halfF = Math.Max(1, Math.Abs(hi.X - lo.X) / 2), halfL = Math.Max(1, Math.Abs(hi.Y - lo.Y) / 2);
+        var mid = (lo + hi) / 2;
+        // the side a group of parts sits on, or null when it is in the middle of the robot
+        string? SideOf(List<CadPart> ps)
+        {
+            var c = frame.ToRobot(BoxOf(ps).Center) - mid;
+            double f = c.X / halfF, l = c.Y / halfL;
+            if (Math.Max(Math.Abs(f), Math.Abs(l)) < 0.25) return null;
+            return Math.Abs(f) >= Math.Abs(l) ? (f > 0 ? "front" : "back") : (l > 0 ? "left" : "right");
+        }
+        var intake = all.Where(p => IntakeName.IsMatch(p.FullPath) && !ShooterName.IsMatch(p.FullPath)).ToList();
+        var shooter = all.Where(p => ShooterName.IsMatch(p.FullPath)).ToList();
+        m.IntakeParts = intake.Select(p => p.FullPath).Distinct().Take(20).ToList();
+        m.ShooterParts = shooter.Select(p => p.FullPath).Distinct().Take(20).ToList();
+        m.Pickup = intake.Count > 0 ? SideOf(intake) ?? "front" : "front";
+        Findings.Add(intake.Count > 0
+            ? $"Intake: {intake.Count} part(s) named like an intake sit at the robot's {m.Pickup}, so it picks up there."
+            : "Intake: no part is named like an intake, so the robot picks up at its front. Change mechanisms.pickup in the config if that's wrong.");
+        if (shooter.Count > 0)
+        {
+            bool turret = shooter.Any(p => Regex.IsMatch(p.FullPath, "turret", RegexOptions.IgnoreCase));
+            m.Shoot = turret ? Mechanisms.Turret : SideOf(shooter) ?? "front";
+            Findings.Add($"Shooter: {shooter.Count} part(s) named like a shooter; it shoots {(turret ? "from a turret at the closer bin" : "to the " + m.Shoot)}.");
+        }
+        else
+        {
+            m.Shoot = "none";
+            Findings.Add("Shooter: no part is named like a shooter, so the robot only picks up. Set mechanisms.shoot to front, back, left, right or turret to add one.");
+        }
+    }
+
     public RobotConfig MakeConfig(string stepPath, string robotName, string outputFolder)
     {
         var cfg = new RobotConfig { RobotName = robotName, StepFile = Path.GetFullPath(stepPath), OutputFolder = outputFolder };
@@ -472,6 +515,7 @@ public sealed class Analyzer
             }
         }
         cfg.Links = links;
+        DetectMechanisms(cfg, frame, wheelParts);
         cfg.Notes = Findings.ToList();
         return cfg;
     }

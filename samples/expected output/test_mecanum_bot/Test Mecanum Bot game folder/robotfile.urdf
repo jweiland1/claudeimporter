@@ -11,7 +11,7 @@
 		<child link="unitycomp_1"/>
 		<axis xyz="1 0 0"/>
 		<origin xyz="-1 23.207 14"/>
-		<limit lower="-0.3997" upper="1.1781"/>
+		<limit lower="-0.3992" upper="1.1782"/>
 	</joint>
 	<joint name="unityjoint_1" type="revolute">
 		<parent link="unitycomp_0"/>
@@ -49,5 +49,14 @@
 	<motor name="backLeft" index="1" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_2 + 1"/></motor>
 	<motor name="frontRight" index="2" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_3 - 1"/></motor>
 	<motor name="backRight" index="3" brand="3" ratio="20"><override rpm="312" torque="297.4" encoder="537.7"/><powered joints="unityjoint_1 - 1"/></motor>
+	<motor name="intake" index="4" brand="3" ratio="20"><override rpm="300" torque="297.4" encoder="560"/><powered joints=""/></motor>
 	<servo name="arm_joint" index="0" brand="0" ratio="0" continuous="false"><override rpm="0.5" torque="13.5"/><powered joints="unityjoint_0 + 1"/></servo>
+	<collider name="Intake" group="0">
+		<parent link="unitycomp_0"/>
+		<origin xyz="0 100 -225" rpy="0 0 0 1" scale="510 200 210"/>
+		<store limit="4" type="pile" stack_direction="0 60 0"/>
+		<intake delay="0.2">
+			<condition type="motor" name="intake" condition="=" pow_pos="1"/>
+		</intake>
+	</collider>
 </robot>

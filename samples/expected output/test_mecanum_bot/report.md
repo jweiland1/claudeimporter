@@ -1,6 +1,6 @@
 # Test Mecanum Bot: import report
 
-Made 2026-12-19 23:48 by RobotImporter 1.0.0 from `test_mecanum_bot.step`.
+Made 2026-12-20 01:08 by RobotImporter 1.0.0 from `test_mecanum_bot.step`.
 
 **All tests passed** (0 warning(s)).
 
@@ -52,6 +52,13 @@ Stick to wheel power: frontleft = y + x + r, frontright = y − x − r, backlef
 | Up + right stick right | 0.0 / 0.6 / 0.4 | 1.00 0.20 1.00 0.20 | forward + turning right | 1.06 | 0.00 | -105 | PASS |
 | Sticks released | 0.0 / 0.0 / 0.0 | 0.00 0.00 0.00 0.00 | stays still | 0.00 | 0.00 | 0 | PASS |
 
+## Picking up and shooting
+The game does both with invisible boxes (`<collider>` tags in the URDF). While motor 4 runs, a game piece that touches the intake box is held; while motor 5 runs, held pieces are pushed out of the shooter box along its forward axis. The shot is worked out with the game's own gravity, drag and time step to drop into the raised bin.
+
+| Box | Side | Size / shot | Run by |
+|---|---|---|---|
+| Intake | front | 510 × 200 × 210 mm | motor 4 "intake" (R / F keys) |
+
 ## All tests
 | Result | Area | Test | Detail |
 |---|---|---|---|
@@ -88,7 +95,11 @@ Stick to wheel power: frontleft = y + x + r, frontright = y − x − r, backlef
 | PASS | Gamepad | Left stick up-right → diagonal | robot moves forward + right (vx 0.88 m/s, vy -0.88 m/s, turn 0°/s) |
 | PASS | Gamepad | Up + right stick right → arc | robot moves forward + turning right (vx 1.06 m/s, vy 0.00 m/s, turn -105°/s) |
 | PASS | Gamepad | Sticks released → stop | robot moves stays still (vx 0.00 m/s, vy 0.00 m/s, turn 0°/s) |
+| PASS | Pick up / shoot | Intake box covers the front | 510 × 200 × 210 mm (left-right × up × front-back): the whole front side, from the floor to 200 mm, reaching 130 mm past the robot; holds 4 pieces while motor 4 (intake) runs |
+| PASS | Pick up / shoot | Shooter | no shooter (mechanisms.shoot is none): the robot picks up and carries pieces |
 | PASS | Website | Folder check (same as configpage.html) | Ready: 4 wheels, 0.0 MB |
 
 ## Notes
 - Robot axes: up is the CAD's +Z axis and forward is +Y. If the robot drives backwards in the game, change forwardAxis to the opposite sign.
+- Intake: no part is named like an intake, so the robot picks up at its front. Change mechanisms.pickup in the config if that's wrong.
+- Shooter: no part is named like a shooter, so the robot only picks up. Set mechanisms.shoot to front, back, left, right or turret to add one.

@@ -1,10 +1,13 @@
 # Builds a test FTC-style robot STEP: chassis, 4 motors, 4 mecanum wheels (hub + 10 rollers), pivoting arm.
 # Run: FreeCADCmd make_test_robot.py   (writes test_mecanum_bot.step next to this script)
+# With SHOOTER=1 it also adds an intake roller at the front and a flywheel shooter at the back,
+# and writes test_shooter_bot.step instead.
 import FreeCAD as App, Part, Import, math
 from FreeCAD import Vector, Rotation, Placement
 
 import os
-OUT = os.environ.get("OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_mecanum_bot.step"))
+SHOOTER = os.environ.get("SHOOTER") == "1"
+OUT = os.environ.get("OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_shooter_bot.step" if SHOOTER else "test_mecanum_bot.step"))
 doc = App.newDocument("TestBot")
 
 def feat(name, shape, parent):
@@ -50,6 +53,12 @@ tube = Part.makeCylinder(8, 20, Vector(10, -140, 230), Vector(1, 0, 0)).cut(
     Part.makeCylinder(4.2, 20, Vector(10, -140, 230), Vector(1, 0, 0)))
 feat("ArmBearing", tube, arm)
 feat("ArmBeam", Part.makeBox(16, 300, 16, Vector(12, -132, 222)), arm)
+
+if SHOOTER:
+    # an intake roller across the front edge of the plate, and a flywheel on a tower at the back
+    feat("Intake_Roller", Part.makeCylinder(15, 360, Vector(-180, 210, 95), Vector(1, 0, 0)), chassis)
+    feat("Shooter_Mount", Part.makeBox(60, 40, 140, Vector(-30, -190, 100)), chassis)
+    feat("Shooter_Flywheel", Part.makeCylinder(40, 20, Vector(-10, -170, 270), Vector(1, 0, 0)), chassis)
 
 doc.recompute()
 Import.export([robot], OUT)

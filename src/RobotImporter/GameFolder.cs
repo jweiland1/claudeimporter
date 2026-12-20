@@ -109,6 +109,26 @@ public static class GameFolder
             if (!int.TryParse(m.GetAttribute("ratio"), out _)) problems.Add($"Motor {m.GetAttribute("name")}: ratio must be a whole number.");
         var slots = motors.Select(m => m.GetAttribute("index")).ToList();
         if (slots.Count != slots.Distinct().Count()) problems.Add("Two motors share a slot, so one control would run both.");
+        // ---- pick-up and shooting boxes (rules from mechanisms.py)
+        var motorNames = motors.Select(m => m.GetAttribute("name")).ToHashSet();
+        foreach (var c in robot.GetElementsByTagName("collider").Cast<XmlElement>())
+        {
+            var cn = c.GetAttribute("name");
+            var pl = c["parent"]?.GetAttribute("link");
+            if (string.IsNullOrEmpty(pl) || !links.Contains(pl)) problems.Add($"Collider {cn}: its parent link doesn't exist.");
+            var sc = (c["origin"]?.GetAttribute("scale") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (sc.Length != 3 || sc.Any(v => !double.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) || d <= 0))
+                problems.Add($"Collider {cn}: <origin> needs a scale with three sizes in mm.");
+            var tags = c.ChildNodes.OfType<XmlElement>().Select(e => e.Name).ToList();
+            int si = tags.IndexOf("store"), ii = tags.IndexOf("intake");
+            if (ii >= 0 && (si < 0 || si > ii)) problems.Add($"Collider {cn}: <store> must come before <intake>, or the game holds only one piece.");
+            foreach (var cond in c.GetElementsByTagName("condition").Cast<XmlElement>())
+            {
+                if (!cond.HasAttribute("condition")) problems.Add($"Collider {cn}: a <condition> has no condition attribute; the robot won't open.");
+                if (cond.GetAttribute("type") == "motor" && !motorNames.Contains(cond.GetAttribute("name")))
+                    problems.Add($"Collider {cn}: it is run by motor \"{cond.GetAttribute("name")}\", which the robot doesn't have.");
+            }
+        }
         if (here.Keys.Any(k => Regex.IsMatch(k, @"^unitycomp_\d+cm\d+\.stl$", RegexOptions.IgnoreCase)))
             problems.Add("The folder has unitycomp_NcmM.stl colour meshes; they make the game's importer crash. Delete them.");
 

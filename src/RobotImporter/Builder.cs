@@ -39,6 +39,8 @@ public sealed class Builder
     public List<BuiltLink> Links = new();
     public List<BuiltJoint> Joints = new();
     public List<string> Warnings = new();
+    /// <summary>Pick-up and shooting boxes, worked out by Urdf().</summary>
+    public Mechanisms.Plan? Mech;
     readonly Dictionary<int, Mesh> meshCache = new();
 
     public Builder(RobotConfig cfg, ExtractResult cad, Action<string> log) { this.cfg = cfg; this.cad = cad; this.log = log; }
@@ -296,14 +298,25 @@ public sealed class Builder
             sb.Append("\t</joint>\n");
         }
         foreach (var (_, xml) in motors.OrderBy(m => m.slot)) sb.Append(xml);
+
+        // picking up and shooting: invisible boxes run by motors 4 (intake) and 5 (shooter)
+        var shapePoints = Links.Where(l => !l.IsWheel).SelectMany(l => l.Mesh.V);
+        var wheelCentres = wheelJoints.Select(j => new Vec3(j.Pivot.X, j.Pivot.Y, wheelZ));
+        Mech = Mechanisms.Make(cfg.Mechanisms ?? new(), shapePoints, wheelCentres,
+            (name, slot) => $"\t<motor name=\"{name}\" index=\"{slot}\" brand=\"3\" ratio=\"20\"><override rpm=\"300\" torque=\"297.4\" encoder=\"560\"/><powered joints=\"\"/></motor>\n");
+        foreach (var pr in Mech.Problems) Warnings.Add(pr);
+        foreach (var mx in Mech.Motors) sb.Append(mx);
+        var taken = new HashSet<int>(Mech.Motors.Count switch { 0 => new int[0], 1 => new[] { 4 }, _ => new[] { 4, 5 } });
         int k = 4;
         foreach (var mm in mechMotors)
         {
             var parts = mm.Split('\u0001');
-            if (k >= 7) { Warnings.Add($"No motor slot left for {parts[0]} (the game has 7)."); continue; }
+            while (taken.Contains(k)) k++;
+            if (k >= 7) { Warnings.Add($"No motor slot left for {parts[0]} (the game has 7; 4 and 5 are the intake and shooter)."); continue; }
             sb.Append(Motor(parts[0], k++, $"{parts[1]} + 1"));
         }
         foreach (var s in servos) sb.Append(s);
+        sb.Append(Mechanisms.Xml(Mech));
         sb.Append("</robot>\n");
         return sb.ToString();
     }
