@@ -1,6 +1,10 @@
 # RobotImporter
 
-**Just want to use it?** Download the ready-made Windows program from the [latest release](https://github.com/jweiland1/claudeimporter/releases/latest). You also need [FreeCAD](https://www.freecad.org/downloads.php), but no build tools. It makes robots for the website or for the [offline BioBuzz game](https://github.com/VRS-RobotImporter/RobotImporter/releases/tag/biobuzz-webgl-v0.4.6).
+> **This importer has moved.** New versions are at [Virtual-FTC/cs-step-converter](https://github.com/Virtual-FTC/cs-step-converter), and you can [download the newest one there](https://github.com/Virtual-FTC/cs-step-converter/releases/latest). It has a window with buttons, shows your robot in 3D, doesn't need FreeCAD, and comes in Windows, Mac and Linux versions.
+>
+> This page and version 1.8 stay here for anyone still using them. If a robot with mecanum wheels drives slowly after you convert it with version 1.9, get a newer version, or use 1.8 from this page.
+
+**Want version 1.8?** Download the ready-made Windows program from the [latest release](https://github.com/jweiland1/claudeimporter/releases/latest). You also need [FreeCAD](https://www.freecad.org/downloads.php), but no build tools. It makes robots for the website or for the [offline BioBuzz game](https://github.com/VRS-RobotImporter/RobotImporter/releases/tag/biobuzz-webgl-v0.4.6).
 
 **Prefer windows and buttons to typing commands?** The [Robot Importer app](https://github.com/VRS-RobotImporter/RobotImporter/releases/tag/v0.2.0) (version 0.2.0 or newer) finds the same intake, shooter and moving parts, and doesn't need FreeCAD.
 
